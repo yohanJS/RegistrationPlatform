@@ -1,6 +1,6 @@
-﻿
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using RegistrationPlatform.API.DTOModels;
 using RegistrationPlatform.Core.EFModels;
 using RegistrationPlatform.Data;
 
@@ -20,23 +20,55 @@ namespace RegistrationPlatform.API.Controllers
             _context = context;
         }
 
-        // POST: Businesses/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        /// <summary>
+        /// Creates a new business record in the database.
+        /// Validates the incoming data, checks that the business name is provided,
+        /// and returns a success response if the business is created successfully,
+        /// or a bad request response if the data is invalid.
+        /// </summary>
+        /// <param name="businessDto">
+        /// The data transfer object containing business details such as Name, Address,
+        /// Email, Phone, TaxId, WebsiteUrl, Description, and Category.
+        /// </param>
+        /// <returns>
+        /// Returns a 200 OK response with a success message if the business is created successfully,
+        /// or a 400 Bad Request response if the input data is invalid.
+        /// </returns>
         [HttpPost("business/create")]
-        public async Task<IActionResult> CreateBusiness([FromBody] Business business)
+        public async Task<IActionResult> CreateBusiness([Bind("Name", "Address", "Email", "Phone", "TaxId", "WebsiteUrl", "Description", "Category")] BusinessDto businessDto)
         {
-            if (ModelState.IsValid)
+            // Automatically validate model using the data annotations from BusinessDto
+            if (!ModelState.IsValid)
             {
-                // 
-                if (string.IsNullOrEmpty(business.Name))
-                {
-                    return BadRequest("InvalidRequest");
-                }
+                // Extract all validation errors
+                var errors = ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage)
+                    .ToList();
 
-                _context.Add(business);
-                await _context.SaveChangesAsync();
+                // Return a 400 Bad Request with the error list
+                return BadRequest(new { success = false, errors });
             }
+
+            if (string.IsNullOrEmpty(businessDto.Name))
+            {
+                return BadRequest("InvalidRequest");
+            }
+
+            Business business = new Business()
+            {
+                Name = businessDto.Name,
+                Address = businessDto.Address,
+                Email = businessDto.Email,
+                Phone = businessDto.Phone,
+                TaxId = businessDto.TaxId,
+                WebsiteUrl = businessDto.WebsiteUrl,
+                Description = businessDto.Description,
+                Category = businessDto.Category,
+            };
+
+            _context.Add(business);
+            await _context.SaveChangesAsync();
             return Ok(new { success = true, message = "Business created successfully" });
         }
 

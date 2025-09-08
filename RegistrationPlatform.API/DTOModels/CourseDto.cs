@@ -22,6 +22,6 @@ namespace RegistrationPlatform.API.DTOModels
         [Required]
         public string Capacity { get; set; } = "0";
         [Required]
-        public string BusinessName { get; set; } = string.Empty;
+        public int BusinessId { get; set; }
     }
 }
